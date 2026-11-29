@@ -22,3 +22,15 @@ a.card b { font-size: 1.35rem; color: var(--link, inherit); }
 .ab.remarks { font-size: 14px; border-top: 1px solid var(--border); padding-top: 4px; }
 #ctab td:nth-last-child(2) { font-size: 14px; }
 .ab .ry { float: right; font: .8rem var(--font-nav); color: var(--muted); margin-left: 1rem; }
+/* charter tables: date and place narrow, the regest takes the room (Tobias, 29.11.2026) */
+table.charters { table-layout: fixed; }
+table.charters .no { width: 4.2rem; }
+table.charters .dt { width: 9rem; }
+table.charters .pl { width: 10rem; overflow-wrap: anywhere; }
+table.charters .pg { width: 3.6rem; }
+table.charters .vol { width: 4.6rem; }
+table.charters td.rg { font-size: 14px; }
+@media (max-width: 700px) {
+  table.charters { table-layout: auto; }
+  table.charters .pl, table.charters .dt { width: auto; }
+}
