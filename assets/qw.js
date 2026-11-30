@@ -37,3 +37,44 @@
   if (p.get("vol")) sel.value = p.get("vol");
   if (p.get("q")) { q.value = p.get("q"); run(); }
 })();
+
+// registers (r/index.html): r/data/<VOL>.json = [[section, label, sub, parent, [[ref, href], …], pdf page], …]
+(() => {
+  const form = document.getElementById("rform");
+  if (!form) return;
+  const VOLS = window.QW_VOLS || {}, cache = {};
+  const fold = s => s.replace(/ſ/g, "s").replace(/ß/g, "ss").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+  const load = v => cache[v] || (cache[v] = fetch(`data/${v}.json`).then(r => r.json()).then(rows =>
+    rows.map(x => ({v, sec: x[0], label: x[1], sub: x[2], parent: x[3], refs: x[4], page: x[5],
+                    f: fold((x[2] ? x[3] + " " : "") + x[1])}))));
+  const sel = document.getElementById("rvol"), q = document.getElementById("rq"), all = document.getElementById("rall");
+  const res = document.getElementById("rres");
+  let letter = "";
+  const refs = rs => rs.map(([t, h]) => h ? `<a href="${esc(h)}">${esc(t)}</a>` : esc(t)).join(" · ");
+  async function run() {
+    const vols = all.checked ? [...sel.options].map(o => o.value) : [sel.value];
+    const ts = fold(q.value).split(/\s+/).filter(Boolean);
+    let rows = [];
+    for (const v of vols) rows = rows.concat(await load(v));
+    let hits = rows.filter(x => ts.length ? ts.every(t => x.f.includes(t)) :
+      letter ? fold((x.sub ? x.parent : x.label)).startsWith(letter.toLowerCase()) : false);
+    const n = hits.length; hits = hits.slice(0, 600);
+    let sec = null;
+    res.innerHTML = (ts.length || letter) ? `<p class="meta">${n} Einträge${n > hits.length ? `, die ersten ${hits.length}` : ""}</p>` +
+      '<ul class="reg">' + hits.map(x => {
+        const head = (all.checked || x.sec !== sec) ? `<li class="sec">${esc(VOLS[x.v])} · ${esc(x.sec)}</li>` : "";
+        sec = x.sec;
+        return head + `<li${x.sub ? ' class="sub"' : ""}>${x.sub ? `<span class="par">${esc(x.parent)} —</span> ` : ""}` +
+          `<b>${esc(x.label)}</b> ${refs(x.refs)} <a class="src" href="../v/${x.v}/p.html#${x.page}" title="Registerseite">¶</a></li>`;
+      }).join("") + "</ul>" : '<p class="meta">Stichwort eingeben oder einen Buchstaben wählen.</p>';
+  }
+  form.addEventListener("submit", ev => { ev.preventDefault(); letter = ""; run(); });
+  q.addEventListener("input", () => { letter = ""; clearTimeout(q._t); q._t = setTimeout(run, 250); });
+  sel.addEventListener("change", run); all.addEventListener("change", run);
+  document.querySelectorAll("#rlet button").forEach(b => b.addEventListener("click", () => { letter = b.dataset.l; q.value = ""; run(); }));
+  const p = new URLSearchParams(location.search);
+  if (p.get("vol")) sel.value = p.get("vol");
+  if (p.get("q")) q.value = p.get("q");
+  run();
+})();
