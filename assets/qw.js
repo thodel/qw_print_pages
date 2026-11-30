@@ -78,3 +78,29 @@
   if (p.get("q")) q.value = p.get("q");
   run();
 })();
+
+// line anchors in the page browser: p.html#<pdf page>:<line> marks that line (data-l) and its neighbours
+(() => {
+  if (!document.getElementById("pager")) return;
+  const mark = () => {
+    const m = /^#\d+:(\d+)$/.exec(location.hash);
+    document.querySelectorAll(".l.hit, .l.near").forEach(x => x.classList.remove("hit", "near"));
+    if (!m) return;
+    const n = +m[1];
+    // the exact line, else the nearest numbered line within three (a misread margin mark shifts the count)
+    let el = null;
+    for (const d of [0, -1, 1, -2, 2, -3, 3]) { el = document.querySelector(`#pager .l[data-l="${n + d}"]`); if (el) break; }
+    if (!el) return;
+    el.classList.add("hit");
+    const at = +el.dataset.l;
+    [at - 1, at + 1].forEach(k => document.querySelector(`#pager .l[data-l="${k}"]`)?.classList.add("near"));
+    // scroll once the page is laid out: web fonts arriving later move the lines
+    const go = () => el.scrollIntoView({block: "center"});
+    go(); document.fonts?.ready.then(go); setTimeout(go, 400);
+  };
+  // the pager renders on load and on hashchange; mark after it
+  const later = () => setTimeout(mark, 60);
+  window.addEventListener("hashchange", later);
+  new MutationObserver(later).observe(document.getElementById("pager"), {childList: true});
+  later();
+})();

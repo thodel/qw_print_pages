@@ -44,3 +44,5 @@ ul.reg li.sub { padding-left: 2rem; }
 ul.reg li.sec { font: 600 .9rem var(--font-nav); background: var(--cat-source-pale); }
 ul.reg .par { color: var(--muted); }
 ul.reg a.src { color: var(--muted); text-decoration: none; margin-left: 4px; }
+.ab .l.hit { background: var(--hl); outline: 2px solid #e2c46a; }
+.ab .l.near { background: var(--hl); }
