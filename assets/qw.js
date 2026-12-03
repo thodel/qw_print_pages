@@ -104,3 +104,80 @@
   new MutationObserver(later).observe(document.getElementById("pager"), {childList: true});
   later();
 })();
+
+// super-register (g/index.html): idx.json {vols, dirs, rows: [id, label, type, where, shard, vols, refs, spellings, see]},
+// sub.json [names of the sub-entries per row], data/<shard>.json {id: [[vol, section, page, label, refs, subs], …]}
+(() => {
+  const form = document.getElementById("gform");
+  if (!form) return;
+  const $ = id => document.getElementById(id);
+  const fold = s => s.replace(/ſ/g, "s").replace(/ß/g, "ss").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+  const TYPE = {n: "", f: "Familie", p: "Person", s: "Sache"};
+  const get = u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); });
+  const shard = {}, load = k => shard[k] || (shard[k] = get(`data/${k}.json`));
+  const refs = rs => rs.map(([t, h]) => h ? `<a href="${esc(h)}">${esc(t)}</a>` : esc(t)).join(" · ");
+  let idx, letter = "", turn = 0;
+  const ready = get("idx.json").then(d => { idx = d; d.rows.forEach(r => { r.h = fold(r[1]); r.f = fold([r[1], r[3], ...r[7]].join(" ")); }); });
+  let subs;
+  const withSubs = () => subs || (subs = get("sub.json").then(a => a.forEach((s, i) => { idx.rows[i].s = fold(s); })));
+
+  function body(r, mem, ts) {
+    const src = (v, p) => ` <a class="src" href="../v/${idx.dirs[v]}/p.html#${p}" title="Registerseite">¶</a>`;
+    const hit = s => ts.length && ts.some(t => fold(s).includes(t)) ? `<mark>${esc(s)}</mark>` : esc(s);
+    return mem.map(([v, sec, p, label, rs, sb]) => `<h3>${esc(idx.vols[v])} · ${esc(sec)}</h3><div>${esc(label)} ${refs(rs)}${src(v, p)}</div>` +
+      (sb.length ? "<ul>" + sb.map(([par, l, x, q]) => `<li${par ? ' class="t"' : ""}>${hit(l)} ${refs(x)}${q !== p ? src(v, q) : ""}</li>`).join("") + "</ul>" : "")).join("");
+  }
+  function row(r, sub) {
+    const [id, label, t, where, , vs, n, vars, see] = r;
+    const head = `<b>${esc(label)}</b>${where ? ` <span class="where">(${esc(where)})</span>` : ""}`;
+    if (see) return `<li id="${id}"><div class="see">${head} s. <a href="#" data-see="${esc(see)}">${esc(see)}</a></div></li>`;
+    return `<li id="${id}"><details><summary>${head}${TYPE[t] ? ` <span class="where">${TYPE[t]}</span>` : ""}` +
+      `${vars.length ? ` <span class="var">${esc(vars.slice(0, 6).join(", "))}${vars.length > 6 ? " …" : ""}</span>` : ""}` +
+      `<span class="vols">${vs.map(v => esc(idx.vols[v])).join(" · ")} — ${n} ${n === 1 ? "Verweis" : "Verweise"}${sub ? " · Treffer im Unterbegriff" : ""}</span></summary><div class="body"></div></details></li>`;
+  }
+  async function run(only) {
+    const me = ++turn;
+    await ready;
+    const ts = fold($("gq").value).split(/\s+/).filter(Boolean), ty = $("gtype").value, many = $("gmany").checked;
+    if (ts.length) await withSubs();
+    if (me !== turn) return;
+    let hits = [];
+    if (only) hits = idx.rows.filter(r => r[0] === only).map(r => [r, 0]);
+    else if (ts.length || letter) for (const r of idx.rows) {
+      if (ty && r[2] !== ty || many && r[5].length < 2) continue;
+      if (!ts.length) { if (r[4] === letter) hits.push([r, 0]); continue; }
+      // exact name, beginning of the name, a spelling, then a sub-entry
+      const q = ts.join(" ");
+      if (ts.every(t => r.f.includes(t))) hits.push([r, r.h === q ? 0 : r.h.startsWith(q) ? 1 : r.h.includes(q) ? 2 : 3]);
+      else if (ts.every(t => r.f.includes(t) || r.s.includes(t))) hits.push([r, 4]);
+    }
+    if (ts.length && !only) hits.sort((a, b) => a[1] - b[1] || (a[1] < 4 ? b[0][5].length - a[0][5].length || b[0][6] - a[0][6] : 0));
+    const n = hits.length, max = ts.length ? 300 : 3000;
+    hits = hits.slice(0, max);
+    const res = $("gres");
+    if (!only && !ts.length && !letter) { res.innerHTML = '<p class="meta">Stichwort eingeben oder einen Buchstaben wählen.</p>'; return; }
+    res.innerHTML = `<p class="meta">${n} ${n === 1 ? "Eintrag" : "Einträge"}${n > max ? `, die ersten ${max}` : ""}</p>` +
+      (n ? '<ul class="sreg">' + hits.map(([r, s]) => row(r, s === 4)).join("") + "</ul>" : "");
+    const by = new Map(hits.map(([r]) => [r[0], r]));
+    res.querySelectorAll("details").forEach(d => d.addEventListener("toggle", async () => {
+      const b = d.querySelector(".body"), r = by.get(d.parentNode.id);
+      if (!d.open) return;
+      history.replaceState(null, "", "#" + r[0]);
+      if (!b.innerHTML) try { b.innerHTML = body(r, (await load(r[4]))[r[0]], ts); } catch { b.textContent = "Der Eintrag konnte nicht geladen werden."; }
+    }));
+    if (hits.length === 1) res.querySelector("details")?.setAttribute("open", "");
+  }
+  const fresh = () => { letter = ""; run(); };
+  form.addEventListener("submit", ev => { ev.preventDefault(); fresh(); });
+  $("gq").addEventListener("input", () => { clearTimeout(form._t); form._t = setTimeout(fresh, 250); });
+  $("gtype").addEventListener("change", () => run()); $("gmany").addEventListener("change", () => run());
+  document.querySelectorAll("#glet button").forEach(b => b.addEventListener("click", () => { letter = b.dataset.l.toLowerCase(); $("gq").value = ""; run(); }));
+  $("gres").addEventListener("click", ev => {
+    const a = ev.target.closest("[data-see]");
+    if (a) { ev.preventDefault(); $("gq").value = a.dataset.see.split(/[,;(]/)[0].replace(/\s+v\.?$/, "").trim(); fresh(); }
+  });
+  const q = new URLSearchParams(location.search).get("q"), h = /^#[nfps][0-9a-f]{8}(-\d+)?$/.test(location.hash) ? location.hash.slice(1) : "";
+  if (q) $("gq").value = q;
+  run(q ? "" : h);
+})();

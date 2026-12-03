@@ -46,3 +46,19 @@ ul.reg .par { color: var(--muted); }
 ul.reg a.src { color: var(--muted); text-decoration: none; margin-left: 4px; }
 .ab .l.hit { background: var(--hl); outline: 2px solid #e2c46a; }
 .ab .l.near { background: var(--hl); }
+
+/* super-register */
+ul.sreg { list-style: none; padding: 0; background: var(--panel); border: 1px solid var(--border); }
+ul.sreg > li { border-top: 1px solid var(--border); font-size: 15px; }
+ul.sreg > li:first-child { border-top: 0; }
+ul.sreg summary, ul.sreg .see { padding: 6px 12px; cursor: pointer; overflow-wrap: anywhere; }
+ul.sreg .see { cursor: default; }
+ul.sreg summary:hover { background: var(--cat-source-pale); }
+ul.sreg .where, ul.sreg .var, ul.sreg .vols { color: var(--muted); font-size: .9em; }
+ul.sreg .vols { margin-left: 6px; white-space: normal; }
+ul.sreg .body { padding: 0 12px 10px 28px; overflow-wrap: anywhere; }
+ul.sreg h3 { font: 600 .9rem var(--font-nav); margin: 10px 0 2px; }
+ul.sreg .body ul { list-style: none; padding-left: 1.2rem; margin: 2px 0; }
+ul.sreg .body li.t { padding-left: 1.2rem; }
+ul.sreg a.src { color: var(--muted); text-decoration: none; }
+details.note { margin-top: 1.5rem; }
