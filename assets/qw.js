@@ -184,3 +184,44 @@
   if (q) $("gq").value = q;
   run(q ? "" : h);
 })();
+
+// the page of a piece (v/<VOL>/s.html#<key>): s/index.json [[key, shard, label, short], …], s/<shard>.json {key: html}
+(() => {
+  const box = document.getElementById("piece");
+  if (!box) return;
+  const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+  const get = (() => { const c = {}; return u => c[u] || (c[u] = fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); })); })();
+  const base = document.title;
+  let turn = 0;
+  async function show() {
+    const me = ++turn;
+    try {
+      const idx = await get("s/index.json"), want = decodeURIComponent(location.hash.slice(1));
+      let k = idx.findIndex(x => x[0] === want);
+      if (k < 0 && want) { box.innerHTML = `<p>Das Stück «${esc(want)}» gibt es in diesem Band nicht. <a href="index.html">Zum Verzeichnis</a></p>`; return; }
+      k = Math.max(k, 0);
+      const html = (await get(`s/${idx[k][1]}.json`))[idx[k][0]];
+      if (me !== turn) return;
+      const nav = (x, t) => x ? `<a href="#${encodeURIComponent(x[0])}" title="${esc(x[2])} ${esc(x[3])}">${t}</a>` : "";
+      box.innerHTML = `<div class="pnav">${nav(idx[k - 1], "← voriges")} <b>${esc(idx[k][2])}</b> <span class="meta">(${k + 1} von ${idx.length})</span> ${nav(idx[k + 1], "nächstes →")}
+        <input id="pgo" size="9" placeholder="Nr." aria-label="Nummer"></div>${html}`;
+      document.title = `${idx[k][2]} · ${base}`;
+      window.scrollTo(0, 0);
+      document.getElementById("pgo").addEventListener("change", ev => {
+        const q = ev.target.value.trim().replace("/", "-"), hit = idx.find(x => x[0] === q) || idx.find(x => x[0].endsWith("-" + q));
+        if (hit) location.hash = hit[0]; else { ev.target.value = ""; ev.target.placeholder = "nicht gefunden"; }
+      });
+    } catch { if (me === turn) box.innerHTML = "<p>Das Stück konnte nicht geladen werden.</p>"; }
+  }
+  box.addEventListener("click", ev => {
+    const a = ev.target.closest("a.fn");
+    if (!a) return;
+    const li = document.getElementById(a.dataset.fn);
+    if (!li) return;
+    box.querySelectorAll(".fnl li.on").forEach(x => x.classList.remove("on"));
+    li.classList.add("on");
+    li.scrollIntoView({block: "center", behavior: "smooth"});
+  });
+  window.addEventListener("hashchange", show);
+  show();
+})();
