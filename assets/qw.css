@@ -63,3 +63,4 @@ ul.sreg .body li.t { padding-left: 1.2rem; }
 ul.sreg a.src { color: var(--muted); text-decoration: none; }
 details.note { margin-top: 1.5rem; }
 ul.sreg .links { margin: 8px 0 4px; font: .92rem var(--font-nav); }
+ul.sreg .who { font: .85rem var(--font-nav); margin-left: 4px; }
