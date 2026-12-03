@@ -127,7 +127,7 @@
     const hit = s => ts.some(t => t.length > 2 && fold(s).includes(t)) ? `<mark>${esc(s)}</mark>` : esc(s);
     const out = ls => ls.map(([t, u, p]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${p ? "wohl " : ""}${esc(t)}</a>`).join(" · ");
     const who = ls => ls && ls.length ? ` <span class="who">→ ${out(ls)}</span>` : "";
-    const lk = r[9].length ? `<p class="links">${out(r[9])}</p>` : "";
+    const top = r[9].concat(mem[0][7] || []), lk = top.length ? `<p class="links">${out(top)}</p>` : "";
     return lk + mem.map(([v, sec, p, label, rs, sb, wl]) => `<h3>${esc(idx.vols[v])} · ${esc(sec)}</h3><div>${esc(label)} ${refs(rs)}${src(v, p)}${who(wl)}</div>` +
       (sb.length ? "<ul>" + sb.map(([par, l, x, q, sl]) => `<li${par ? ' class="t"' : ""}>${hit(l)} ${refs(x)}${q !== p ? src(v, q) : ""}${who(sl)}</li>`).join("") + "</ul>" : "")).join("");
   }
