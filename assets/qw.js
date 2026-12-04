@@ -23,10 +23,11 @@
       }
     }
     const kwic = r => {
-      const k = r.f.indexOf(ts[0]), a = Math.max(0, k - 90), b = Math.min(r.t.length, k + ts[0].length + 90);
-      // fold() keeps length for nearly all characters of these texts, so positions carry over
-      return (a ? "… " : "") + esc(r.t.slice(a, k)) + "<mark>" + esc(r.t.slice(k, k + ts[0].length)) + "</mark>" +
-        esc(r.t.slice(k + ts[0].length, b)) + (b < r.t.length ? " …" : "");
+      // the folded text has no signs (uͥ is two characters, its u one): walk the text to find where the hit stands in it
+      const f = r.f.indexOf(ts[0]), at = n => { let i = 0; for (let m = 0; i < r.t.length && m < n; i++) m += fold(r.t[i]).length;
+        while (i < r.t.length && !fold(r.t[i]).length) i++; return i; };
+      const k = at(f), e = at(f + ts[0].length), a = Math.max(0, k - 90), b = Math.min(r.t.length, e + 90);
+      return (a ? "… " : "") + esc(r.t.slice(a, k)) + "<mark>" + esc(r.t.slice(k, e)) + "</mark>" + esc(r.t.slice(e, b)) + (b < r.t.length ? " …" : "");
     };
     res.innerHTML = `<p class="meta">${total} Seiten${total > hits.length ? `, die ersten ${hits.length} gezeigt` : ""}</p>` +
       '<ul class="hits">' + hits.map(([v, r]) => `<li><div class="src"><a href="../v/${v}/p.html#${r.i}">${esc(VOLS[v])}, S. ${esc(r.n ?? "–")}</a>
