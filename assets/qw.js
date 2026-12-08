@@ -215,6 +215,17 @@
     } catch { if (me === turn) box.innerHTML = "<p>Das Stück konnte nicht geladen werden.</p>"; }
   }
   box.addEventListener("click", ev => {
+    const sg = ev.target.closest("abbr.sig");          // #6: tap a siglum for its resolution (no hover on touch screens)
+    if (sg) {
+      ev.preventDefault();
+      const li = sg.closest("li") || sg.parentNode, k = "sig-" + sg.dataset.k, was = li.querySelector(".sig-open." + CSS.escape(k));
+      if (was) { was.remove(); return; }
+      const s = document.createElement("span");
+      s.className = "sig-open " + k;
+      s.textContent = sg.textContent + " = " + sg.title;
+      li.appendChild(s);
+      return;
+    }
     const a = ev.target.closest("a.fn");
     if (!a) return;
     const li = document.getElementById(a.dataset.fn);

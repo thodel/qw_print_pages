@@ -88,3 +88,8 @@ ul.fnl li.np { font: 600 .8rem var(--font-nav); color: var(--muted); margin-top:
 #piece .ab.tradition.split .tk { font-weight: 600; color: var(--ink); }
 #piece .ab.tradition.split .tl { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; opacity: .8; }
 #piece .ab.tradition.split li.tw-archive { color: var(--ink); }
+
+/* #6: sigla with their resolution, links into the QW and the Abschiede */
+abbr.sig { text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }
+.sig-open { display: block; margin: .2em 0 .3em 1em; font-size: .9em; color: var(--muted, #555); }
+a.xref { color: inherit; text-decoration-color: currentColor; }
