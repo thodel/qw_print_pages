@@ -33,6 +33,7 @@ table.charters td.rg { font-size: 14px; }
 @media (max-width: 700px) {
   table.charters { table-layout: auto; }
   table.charters .pl, table.charters .dt { width: auto; }
+  table.charters .pl { overflow-wrap: break-word; }
 }
 /* registers */
 #rform { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
@@ -93,3 +94,8 @@ ul.fnl li.np { font: 600 .8rem var(--font-nav); color: var(--muted); margin-top:
 abbr.sig { text-decoration: underline dotted; text-underline-offset: 2px; cursor: help; }
 .sig-open { display: block; margin: .2em 0 .3em 1em; font-size: .9em; color: var(--muted, #555); }
 a.xref { color: inherit; text-decoration-color: currentColor; }
+
+/* filters on one table: years, text, archive (app.js) */
+.x-year, .x-text, .x-arch { display: none !important; }
+.archsel { font: 1rem var(--font-nav); margin: 8px 0 2px; }
+.archsel select { font: 1rem var(--font-ui); padding: 6px 8px; max-width: 100%; border: 1px solid var(--border); }

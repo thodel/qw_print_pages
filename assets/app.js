@@ -45,23 +45,43 @@ function dateSlider(host, min, max, onChange, label = "Zeitraum") {
 // a year (or [from, to]) passes the slider if the ranges overlap; undated items pass only without a filter
 const inRange = (st, y0, y1 = y0) => !st || !st.active || (y0 != null && y1 >= st.lo && y0 <= st.hi);
 
+// several filters on one table (years, text, archive): each hides rows under its own class, a row shows if none hides it
+const hide = (el, by, on) => el.classList.toggle(`x-${by}`, on);
+const countRows = tab => document.querySelectorAll(`[data-count="${tab.id}"]`).forEach(c => {
+  const rows = [...tab.tBodies[0].rows], n = rows.filter(r => !/\bx-/.test(r.className)).length;
+  c.textContent = n === rows.length ? "" : `${n} von ${rows.length} Urkunden`;
+});
+
 // per-volume Stückverzeichnis: rows carry data-year
 document.querySelectorAll("[data-yslider]").forEach(host => {
   const tab = document.getElementById(host.dataset.yslider), rows = [...tab.tBodies[0].rows];
   const ys = rows.map(r => parseInt(r.dataset.year)).filter(Boolean);
   if (ys.length < 2) return;
-  dateSlider(host, Math.min(...ys), Math.max(...ys), st => rows.forEach(r => {
-    const y = parseInt(r.dataset.year);
-    r.style.display = r.classList.contains("grp") || inRange(st, isNaN(y) ? null : y) ? "" : "none";
-  }));
+  dateSlider(host, Math.min(...ys), Math.max(...ys), st => {
+    rows.forEach(r => {
+      const y = parseInt(r.dataset.year);
+      hide(r, "year", !(r.classList.contains("grp") || inRange(st, isNaN(y) ? null : y)));
+    });
+    countRows(tab);
+  });
 });
 
 document.querySelectorAll("input.filter[data-target]").forEach(inp => {
   const tgt = document.getElementById(inp.dataset.target);
   inp.addEventListener("input", () => {
     const q = fold(inp.value);
-    tgt.querySelectorAll("li, tbody tr").forEach(el => { el.style.display = !q || fold(el.textContent).includes(q) ? "" : "none"; });
+    tgt.querySelectorAll("li, tbody tr").forEach(el => { hide(el, "text", !!q && !fold(el.textContent).includes(q)); });
+    if (tgt.tBodies) countRows(tgt);
   });
+});
+
+document.querySelectorAll("select.archfilter").forEach(sel => {
+  const tab = document.getElementById(sel.dataset.target);
+  const run = () => {
+    [...tab.tBodies[0].rows].forEach(r => hide(r, "arch", !!sel.value && !(r.dataset.a || "").split(" ").includes(sel.value)));
+    countRows(tab);
+  };
+  sel.addEventListener("change", run); run();      // run: the browser keeps the choice on «back»
 });
 
 // page browser: v/<VOL>/p.html#<pdf index>
