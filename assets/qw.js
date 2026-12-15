@@ -203,7 +203,7 @@
 (() => {
   const box = document.getElementById("piece");
   if (!box) return;
-  document.getElementById("pgo").addEventListener("change", async ev => {
+  document.getElementById("pgo")?.addEventListener("change", async ev => {
     const el = ev.target, q = el.value.trim().replace("/", "-");
     if (!q) return;
     const idx = await fetch("../s/index.json").then(r => r.json()).catch(() => []);
