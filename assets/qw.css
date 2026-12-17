@@ -48,6 +48,14 @@ ul.reg a.src { color: var(--muted); text-decoration: none; margin-left: 4px; }
 .ab .l.hit { background: var(--hl); outline: 2px solid #e2c46a; }
 .ab .l.near { background: var(--hl); }
 
+/* page view: printed line numbers in a column of their own, so that every line of a page starts at the same edge */
+#pager { position: relative; --num: 2.6rem; }
+#pager .bar { flex-direction: row; justify-content: flex-start; height: auto; } /* vs-base.css has a .bar for charts */
+#pager .ab .l { padding-left: 0; text-indent: 0; }
+#pager:has(.ln) > :not(.bar) { margin-left: var(--num); }
+#pager .ab .ln { position: absolute; left: 0; width: calc(var(--num) - .9rem); margin: 0; line-height: 26px; }
+@media (max-width: 640px) { #pager { --num: 1.9rem; } #pager .ab .ln { width: calc(var(--num) - .5rem); } }
+
 /* super-register */
 ul.sreg { list-style: none; padding: 0; background: var(--panel); border: 1px solid var(--border); }
 ul.sreg > li { border-top: 1px solid var(--border); font-size: 15px; }
